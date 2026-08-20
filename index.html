@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EstateEdit-Guard — Structure-Preserving AI Editor</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;
+  --accent:#4f46e5;--accent-2:#eef2ff;--ok:#15803d;--ok-bg:#ecfdf3;--warn:#b45309;--warn-bg:#fffbeb;
+  --bad:#b91c1c;--bad-bg:#fef2f2;--run:#92400e;--run-bg:#fff7ed;--radius:10px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+button,input,select{font:inherit}.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:#111827;color:#d1d5db;padding:18px 14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;font-weight:700;margin:6px 8px 24px}.mark{width:28px;height:28px;border-radius:7px;background:#6366f1;display:grid;place-items:center;font-size:13px}
+.nav button{width:100%;text-align:left;border:0;background:transparent;color:#cbd5e1;padding:10px 12px;border-radius:7px;cursor:pointer;margin:2px 0}
+.nav button:hover,.nav button.active{background:#1f2937;color:#fff}.side-note{position:absolute;bottom:18px;left:16px;right:16px;padding:12px;background:#1f2937;border:1px solid #374151;border-radius:8px;font-size:12px;color:#9ca3af}
+main{padding:26px 30px}.view{display:none}.view.active{display:block}.topbar{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+h1{font-size:24px;margin:0 0 5px}h2{font-size:17px;margin:0}h3{font-size:14px;margin:0}.sub{color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:7px;cursor:pointer}.btn:hover{background:#f9fafb}.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.btn.danger{color:#b91c1c}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.metric .label{color:var(--muted);font-size:12px}.metric .value{font-weight:700;font-size:21px;margin-top:7px}.metric .delta{font-size:11px;color:var(--ok);margin-top:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}.card-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.card-b{padding:16px}
+.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.grid-2-even{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse}th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #eef0f2;font-size:13px}th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:#fafafa}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 7px;border-radius:999px;font-size:11px;font-weight:600}.ok{color:var(--ok);background:var(--ok-bg)}.warn{color:var(--warn);background:var(--warn-bg)}.bad{color:var(--bad);background:var(--bad-bg)}.running{color:var(--run);background:var(--run-bg)}.neutral{background:#f3f4f6;color:#4b5563}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}.mono{font-family:var(--mono);font-size:12px}
+.editor-shell{display:grid;grid-template-columns:280px 1fr 320px;gap:14px;min-height:620px}.tool-panel,.inspect{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.section{padding:14px;border-bottom:1px solid var(--line)}
+label{display:block;font-size:12px;color:#4b5563;margin:0 0 6px}.field,select{width:100%;border:1px solid #d1d5db;border-radius:7px;padding:8px;background:#fff}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.action{border:1px solid var(--line);background:#fff;padding:9px;border-radius:7px;cursor:pointer;text-align:left;font-size:12px}.action.active{border-color:#818cf8;background:var(--accent-2);color:#3730a3}
+.canvas{background:#e5e7eb;border:1px solid var(--line);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;min-width:0}
+.image-stage{position:relative;flex:1;background:#d1d5db;border-radius:7px;overflow:hidden;min-height:430px}.room{position:absolute;inset:0;background:linear-gradient(180deg,#d9e7f5 0 38%,#e9ddca 38% 72%,#c5a777 72% 100%)}.property-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transition:filter .4s,transform .4s}.room.edited .property-img{filter:brightness(1.045) saturate(.96);transform:scale(1.002)}
+.room:before{content:"";position:absolute;left:12%;top:10%;width:32%;height:35%;background:linear-gradient(180deg,#8ec5ff,#dbeafe);border:10px solid #f9fafb;box-shadow:0 0 0 1px #94a3b8;z-index:-1}
+.room .sofa{position:absolute;left:28%;bottom:18%;width:35%;height:18%;background:#777b83;border-radius:14px 14px 6px 6px;box-shadow:inset 0 6px 0 #888c93}
+.room .rug{position:absolute;left:25%;bottom:7%;width:48%;height:15%;background:#eee7dc;border-radius:50%;transform:skewX(-18deg)}
+.room .plant{position:absolute;right:12%;bottom:17%;width:44px;height:95px}.plant:before{content:"";position:absolute;bottom:0;left:8px;width:28px;height:36px;background:#9a6e4d;border-radius:3px 3px 10px 10px}.plant:after{content:"";position:absolute;left:-2px;top:0;width:50px;height:65px;background:radial-gradient(ellipse at 50% 70%,#2f855a 0 35%,transparent 37%),radial-gradient(ellipse at 20% 50%,#3f9b65 0 30%,transparent 32%),radial-gradient(ellipse at 75% 40%,#2f855a 0 28%,transparent 30%)}
+.room .chair{position:absolute;right:27%;bottom:21%;width:75px;height:95px;background:#a8734e;clip-path:polygon(8% 25%,88% 22%,78% 64%,90% 100%,72% 100%,62% 66%,25% 66%,20% 100%,3% 100%,15% 58%)}
+.room.edited .chair{display:none}.room.edited .sofa{background:#e7e3df}.room.edited .rug{background:#d8d2c7}.room.safe:after{content:"STRUCTURE LOCK ON";position:absolute;right:12px;top:12px;background:rgba(21,128,61,.9);color:#fff;font-size:11px;padding:6px 8px;border-radius:6px}
+.mask{position:absolute;right:25%;bottom:18%;width:92px;height:115px;border:2px dashed #ef4444;background:rgba(239,68,68,.12);border-radius:12px}.captionbar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:#4b5563}
+.kv{display:grid;grid-template-columns:1fr auto;gap:9px;padding:9px 0;border-bottom:1px solid #f0f1f3}.kv:last-child{border-bottom:0}.score{font-weight:700}
+.progress{height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden}.progress>span{display:block;height:100%;background:#6366f1;width:0;transition:width .4s}
+.alert{padding:12px;border-radius:8px;margin-bottom:12px;font-size:12px}.alert.bad{border:1px solid #fecaca}.alert.ok{border:1px solid #bbf7d0}.alert.warn{border:1px solid #fde68a}
+.logs{background:#0b1220;color:#cbd5e1;border-radius:8px;padding:13px;height:190px;overflow:auto;white-space:pre-wrap;line-height:1.55}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}.tab{border:0;background:transparent;padding:9px 10px;cursor:pointer;color:#6b7280;border-bottom:2px solid transparent}.tab.active{color:#111827;border-color:#4f46e5}
+.bar{height:7px;background:#eef0f2;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:#6b7280}
+.doc{max-width:850px}.doc h2{font-size:18px;margin:24px 0 8px}.doc p,.doc li{color:#4b5563;line-height:1.65}.code{background:#111827;color:#e5e7eb;border-radius:8px;padding:14px;font-family:var(--mono);font-size:12px;white-space:pre-wrap}
+.toast{position:fixed;right:24px;bottom:24px;background:#111827;color:#fff;padding:11px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:.25s}.toast.show{opacity:1}
+@media(max-width:1100px){.editor-shell{grid-template-columns:240px 1fr}.inspect{grid-column:1/-1}.metric-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.app{grid-template-columns:1fr}aside{height:auto;position:static}.side-note{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap}.editor-shell,.grid-2,.grid-2-even{grid-template-columns:1fr}.metric-grid{grid-template-columns:1fr 1fr}main{padding:18px}.tool-panel{order:2}.canvas{order:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><div class="mark">EG</div><div>EstateEdit-Guard</div></div>
+  <div class="nav">
+    <button class="active" data-view="overview">Overview</button>
+    <button data-view="editor">Editor</button>
+    <button data-view="eval">Evaluations</button>
+    <button data-view="docs">How it works</button>
+  </div>
+  <div class="side-note">Workspace<br><b style="color:#fff">proptech-rnd / staging-v4</b><br><span class="mono">GPU: A10G · eu-west</span></div>
+</aside>
+<main>
+<section id="overview" class="view active">
+  <div class="topbar">
+    <div><h1>Structure-preserving real estate editing</h1><div class="sub">Monitor quality, geometry consistency, latency and cost across production image edits.</div></div>
+    <button class="btn primary" onclick="go('editor')">New edit</button>
+  </div>
+  <div class="metric-grid">
+    <div class="metric"><div class="label">Edits this week</div><div class="value">1,842</div><div class="delta">↑ 18.4% vs last week</div></div>
+    <div class="metric"><div class="label">Structure pass rate</div><div class="value">96.8%</div><div class="delta">↑ 1.6 pp after guard-v3</div></div>
+    <div class="metric"><div class="label">p50 generation</div><div class="value">3.2s</div><div class="delta">↓ 0.7s</div></div>
+    <div class="metric"><div class="label">Median cost / edit</div><div class="value">€0.019</div><div class="delta">↓ 11.2%</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-h"><h2>Recent production edits</h2><span class="sub">Last 30 min</span></div>
+      <div class="card-b" style="padding:0">
+        <table>
+          <thead><tr><th>Asset</th><th>Action</th><th>Model</th><th>Status</th><th>Structure</th></tr></thead>
+          <tbody>
+          <tr><td class="mono">PAR_11A_living_03.jpg</td><td>Object removal</td><td class="mono">reedit-lora-v4</td><td><span class="badge ok"><i class="dot"></i>Passed</span></td><td>98.4</td></tr>
+          <tr><td class="mono">BRU_82_kitchen_01.jpg</td><td>Repaint</td><td class="mono">reedit-lora-v4</td><td><span class="badge warn"><i class="dot"></i>Review</span></td><td>89.1</td></tr>
+          <tr><td class="mono">LIL_4B_bedroom_02.jpg</td><td>Virtual staging</td><td class="mono">reedit-xl-v3</td><td><span class="badge ok"><i class="dot"></i>Passed</span></td><td>97.2</td></tr>
+          <tr><td class="mono">PAR_18C_balcony_01.jpg</td><td>Sky replace</td><td class="mono">reedit-fast-v2</td><td><span class="badge bad"><i class="dot"></i>Blocked</span></td><td>71.8</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Guardrail health</h2><span class="badge ok">All services healthy</span></div>
+      <div class="card-b">
+        <div class="kv"><span>Depth consistency</span><span class="score">97.3%</span></div>
+        <div class="kv"><span>Window / door preservation</span><span class="score">98.1%</span></div>
+        <div class="kv"><span>Out-of-mask drift</span><span class="score">1.8%</span></div>
+        <div class="kv"><span>VLM anomaly rejection</span><span class="score">93.6%</span></div>
+        <div style="margin-top:16px" class="alert warn"><b>Watch:</b> sky replacement failures increased on balcony scenes with glass railings. 7 of 112 edits were auto-blocked.</div>
+        <button class="btn" onclick="go('eval')">Open evaluation queue</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="editor" class="view">
+  <div class="topbar"><div><h1>New image edit</h1><div class="sub">Apply a generative edit while preserving architectural structure outside the target region.</div></div><span class="badge neutral mono">session edt_2026_0820_2144</span></div>
+  <div class="editor-shell">
+    <div class="tool-panel">
+      <div class="section"><h3>Source asset</h3><div style="height:8px"></div><select id="asset"><option>PAR_11A_living_03.jpg</option><option>BRU_82_kitchen_01.jpg</option><option>LIL_4B_bedroom_02.jpg</option></select></div>
+      <div class="section"><h3>Edit action</h3><div style="height:9px"></div><div class="action-grid" id="actions">
+        <button class="action active">Object removal</button><button class="action">Virtual staging</button><button class="action">Repaint</button><button class="action">Sky replace</button>
+      </div></div>
+      <div class="section"><label>Prompt</label><input class="field" id="prompt" value="Remove the accent chair. Keep the window, sofa, floor and room geometry unchanged." /></div>
+      <div class="section"><label>Generation model</label><select id="model"><option>reedit-lora-v4 · quality</option><option>reedit-fast-v2 · low latency</option><option>reedit-xl-v3 · staging</option></select>
+      <div style="height:10px"></div><label>Structure guard</label><select id="guard"><option>Strict · block on anomaly</option><option>Balanced · allow minor drift</option><option>Off · research only</option></select></div>
+      <div class="section"><button class="btn primary" id="runBtn" style="width:100%" onclick="runEdit()">Run protected edit</button><div style="height:9px"></div><div class="progress"><span id="prog"></span></div><div class="sub" id="runState" style="margin-top:7px">Ready · est. €0.021</div></div>
+    </div>
+    <div class="canvas">
+      <div class="image-stage"><div id="room" class="room"><img id="estatePhoto" class="property-img" alt="Public real-estate interior demo image" /></div><div class="mask" id="mask"></div></div>
+      <div class="captionbar"><span><b>Mask:</b> furniture region / 6.8% of image · <span id="estateCredit">loading Wikimedia Commons image…</span></span><span class="mono">1536×1024 · sRGB</span></div>
+    </div>
+    <div class="inspect">
+      <div class="section"><h3>Guard analysis</h3></div>
+      <div class="section" id="guardSummary">
+        <div class="alert warn"><b>Preflight ready.</b> The selected region overlaps furniture only. Window and floor planes are protected.</div>
+        <div class="kv"><span>Protected structural regions</span><b>4</b></div>
+        <div class="kv"><span>Depth anchors</span><b>128</b></div>
+        <div class="kv"><span>Expected drift budget</span><b>&lt; 2.5%</b></div>
+      </div>
+      <div class="section"><h3>Generation metrics</h3><div style="height:7px"></div>
+        <div class="kv"><span>DINO similarity</span><span id="dino">—</span></div>
+        <div class="kv"><span>Depth consistency</span><span id="depth">—</span></div>
+        <div class="kv"><span>Out-of-mask LPIPS</span><span id="lpips">—</span></div>
+        <div class="kv"><span>Latency</span><span id="lat">—</span></div>
+        <div class="kv"><span>Estimated cost</span><span id="cost">—</span></div>
+      </div>
+      <div class="section" id="nextActions" style="display:none"><button class="btn primary" onclick="acceptEdit()">Approve result</button> <button class="btn" onclick="retrySafe()">Retry strict+</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="eval" class="view">
+  <div class="topbar"><div><h1>Evaluation queue</h1><div class="sub">Benchmark edits against structure-preservation and visual-quality checks.</div></div><button class="btn" onclick="simulateBatch()">Run 50-image regression</button></div>
+  <div class="grid-2-even">
+    <div class="card"><div class="card-h"><h2>Model comparison · object removal</h2></div><div class="card-b">
+      <table><thead><tr><th>Model</th><th>Quality</th><th>Structure</th><th>p50</th><th>€/img</th></tr></thead><tbody>
+      <tr><td class="mono">reedit-lora-v4</td><td>8.8</td><td><b>97.6</b></td><td>3.2s</td><td>0.019</td></tr>
+      <tr><td class="mono">reedit-fast-v2</td><td>8.1</td><td>94.7</td><td><b>1.7s</b></td><td><b>0.011</b></td></tr>
+      <tr><td class="mono">api-image-edit-x</td><td><b>9.0</b></td><td>90.9</td><td>5.8s</td><td>0.061</td></tr>
+      </tbody></table>
+    </div></div>
+    <div class="card"><div class="card-h"><h2>Regression status</h2><span id="batchBadge" class="badge ok">Baseline passing</span></div><div class="card-b">
+      <div class="kv"><span>Dataset</span><span class="mono">re_property_eval_v7</span></div>
+      <div class="kv"><span>Images</span><span>1,250</span></div>
+      <div class="kv"><span>Critical slices</span><span>glass, mirrors, windows, pools</span></div>
+      <div class="kv"><span>Baseline</span><span class="mono">guard-v3.8</span></div>
+      <div class="alert warn" id="batchAlert" style="margin-top:14px"><b>Known weak slice:</b> object removal near reflective glass drops structure score by 5.9 points.</div>
+    </div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><h2>Blocked generation · PAR_18C_balcony_01.jpg</h2><span class="badge bad">Critical geometry drift</span></div>
+    <div class="card-b grid-2-even">
+      <div>
+        <div class="alert bad"><b>What happened:</b> sky replacement altered the glass railing edge and shifted the apparent balcony boundary by 18 px.</div>
+        <div class="kv"><span>Where</span><span>lower-right glass railing</span></div>
+        <div class="kv"><span>Significance</span><span class="badge bad">High</span></div>
+        <div class="kv"><span>Likely cause</span><span>sky mask leaked through transparent glass</span></div>
+        <div style="margin-top:12px"><button class="btn primary" onclick="resolveEval()">Retry with glass-aware mask</button> <button class="btn">Open mask inspector</button></div>
+      </div>
+      <div><div class="logs" id="evalLogs">[21:31:42] mask.build     class=sky confidence=0.982
+[21:31:42] glass.detect    polygons=3
+[21:31:43] diffusion.run   model=reedit-fast-v2 steps=18
+[21:31:45] depth.compare   score=0.912
+[21:31:45] edge.compare    railing_shift_px=18
+[21:31:45] guard.block     rule=ARCH_EDGE_SHIFT threshold=8px</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="docs" class="view">
+  <div class="topbar"><div><h1>How it works</h1><div class="sub">The editing pipeline combines generative models with explicit structure checks.</div></div></div>
+  <div class="card"><div class="card-b doc">
+    <h2>1. Understand the scene</h2><p>A segmentation model identifies architectural regions, furniture, glass, openings and floor planes. Depth anchors capture geometry that should remain stable.</p>
+    <h2>2. Generate only inside the intended edit region</h2><p>The editor uses an inpainting diffusion model plus a real-estate LoRA. Structural regions receive stronger preservation constraints than decorative regions.</p>
+    <h2>3. Verify before delivery</h2><p>DINO similarity, depth consistency, edge checks and a VLM anomaly review compare the output against the source. Critical deviations are blocked automatically.</p>
+    <h2>Minimal pipeline</h2>
+    <div class="code">asset = load("PAR_11A_living_03.jpg")
+mask = segment(asset, target="accent chair")
+result = editor.generate(
+    image=asset,
+    mask=mask,
+    prompt="Remove chair; preserve room geometry",
+    lora="real-estate-v4"
+)
+report = guard.verify(asset, result)
+assert report.structure_score &gt;= 0.94</div>
+    <h2>Implementation assumptions</h2><ul><li>PyTorch-based inference with LoRA adapters.</li><li>Masked diffusion for edit localization.</li><li>Depth and VLM checks are advisory except for critical structural rules.</li><li>Latency and per-edit cost are first-class production metrics.</li><li>Demo property imagery is loaded at runtime from the public Wikimedia Commons MediaWiki API; all model outputs and metrics remain mock data.</li></ul>
+  </div></div>
+</section>
+</main></div>
+<div id="toast" class="toast"></div>
+<script>
+function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));window.scrollTo(0,0)}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.view)));
+document.querySelectorAll('.action').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.action').forEach(x=>x.classList.remove('active'));b.classList.add('active')}));
+function toast(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2200)}
+function setProgress(p){document.getElementById('prog').style.width=p+'%'}
+function runEdit(){
+ const btn=document.getElementById('runBtn'), state=document.getElementById('runState'), room=document.getElementById('room');
+ btn.disabled=true; state.textContent='Running segmentation…'; setProgress(18);
+ document.getElementById('nextActions').style.display='none';
+ setTimeout(()=>{state.textContent='Generating edit · step 12/28…';setProgress(52)},650);
+ setTimeout(()=>{state.textContent='Verifying depth and protected edges…';setProgress(82);room.classList.add('edited')},1400);
+ setTimeout(()=>{
+   setProgress(100);state.textContent='Completed with warning · 3.4s';
+   document.getElementById('dino').textContent='0.962';
+   document.getElementById('depth').textContent='93.1%';
+   document.getElementById('lpips').textContent='0.041';
+   document.getElementById('lat').textContent='3.4s';
+   document.getElementById('cost').textContent='€0.021';
+   document.getElementById('guardSummary').innerHTML='<div class="alert warn"><b>Review suggested.</b> The chair was removed successfully, but a 9 px shift was detected along the sofa edge. No architectural element changed.</div><div class="kv"><span>Action result</span><span class="badge ok">Object removed</span></div><div class="kv"><span>Structural risk</span><span class="badge warn">Low</span></div><div class="kv"><span>Decorative drift</span><b>sofa edge +9 px</b></div>';
+   document.getElementById('nextActions').style.display='block'; btn.disabled=false;
+ },2200);
+}
+function retrySafe(){
+ const state=document.getElementById('runState'),room=document.getElementById('room'); setProgress(25);state.textContent='Retrying with strict+ edge anchors…';
+ setTimeout(()=>{setProgress(70);state.textContent='Verifying 184 protected anchors…'},700);
+ setTimeout(()=>{setProgress(100);state.textContent='Passed · 3.9s';room.classList.add('safe');document.getElementById('depth').textContent='98.7%';document.getElementById('lpips').textContent='0.018';document.getElementById('lat').textContent='3.9s';document.getElementById('cost').textContent='€0.024';document.getElementById('guardSummary').innerHTML='<div class="alert ok"><b>Structure preserved.</b> All protected edges and depth anchors passed. Result is ready for delivery.</div><div class="kv"><span>Structure score</span><b>98.7</b></div><div class="kv"><span>Protected-edge drift</span><b>2 px</b></div>';toast('Strict+ retry passed all guardrails')},1700)
+}
+function acceptEdit(){toast('Result approved and added to production history')}
+function simulateBatch(){
+ const b=document.getElementById('batchBadge'),a=document.getElementById('batchAlert');b.className='badge running';b.textContent='Running 0/50';a.innerHTML='<b>Regression running.</b> Testing reflective glass, mirrors, windows and furniture-removal slices.';
+ let n=0;const t=setInterval(()=>{n+=10;b.textContent='Running '+n+'/50';if(n>=50){clearInterval(t);b.className='badge ok';b.textContent='50/50 complete';a.className='alert ok';a.innerHTML='<b>Passed.</b> guard-v3.8 remains within baseline. Reflective-glass slice improved +1.4 structure points.'}},350)
+}
+function resolveEval(){document.getElementById('evalLogs').textContent+='\\n[21:36:10] retry.start     mask=glass-aware\\n[21:36:12] edge.compare    railing_shift_px=3\\n[21:36:12] guard.pass      structure_score=0.974';toast('Retry passed: railing edge preserved')}
+
+async function commonsPhoto(query, imgId, creditId){
+  const img=document.getElementById(imgId), credit=document.getElementById(creditId);
+  try{
+    const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search'
+      +'&gsrnamespace=6&gsrlimit=12&gsrsearch='+encodeURIComponent(query)
+      +'&prop=imageinfo&iiprop=url&iiurlwidth=1600&format=json&origin=*';
+    const res=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    const pages=Object.values((data.query&&data.query.pages)||{});
+    const usable=pages.filter(p=>{
+      const info=p.imageinfo&&p.imageinfo[0];
+      const u=info&&(info.thumburl||info.url)||'';
+      return /\.(jpe?g|png|webp)(\?|$)/i.test(u);
+    });
+    if(!usable.length) throw new Error('No bitmap result');
+    const page=usable[Math.floor(Math.random()*Math.min(usable.length,5))];
+    const info=page.imageinfo[0];
+    img.src=info.thumburl||info.url;
+    img.onload=()=>{document.getElementById('room').style.background='#d1d5db'};
+    img.onerror=()=>{img.style.display='none'; if(credit)credit.textContent='public image unavailable · using fallback scene'};
+    if(credit){
+      const clean=page.title.replace(/^File:/,'');
+      credit.innerHTML='<a href="https://commons.wikimedia.org/wiki/'+encodeURIComponent(page.title.replace(/ /g,'_'))+'" target="_blank" rel="noreferrer" style="color:inherit">Wikimedia Commons · '+clean+'</a>';
+    }
+  }catch(e){
+    if(img) img.style.display='none';
+    if(credit) credit.textContent='Wikimedia Commons API unavailable · using fallback scene';
+  }
+}
+commonsPhoto('modern living room interior apartment photograph','estatePhoto','estateCredit');
+
+</script>
+</body></html>
